@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+
+# Credentials & local config
+.env
+.env.*
+*.pem
+*.key
+cookies*
+auth*
+
+# Generated outputs & media
+*.m4a
+*.mp3
+*.wav
+*_dossier.md
+*_summary.json
+.DS_Store
