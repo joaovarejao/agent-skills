@@ -116,9 +116,25 @@ def lint_card(model, fields, idx_label, media_dir, errors, warnings, stats=None)
         if not clozes:
             errors.append(f"[{idx_label}] .Cloze Type Question has no {{{{c1::...}}}} deletions")
         distinct_c = {c[0] for c in clozes}
-        max_c = 8 if "shuffle-list" in question else 4
+        max_c = 8 if "<ul" in question else 4
         if len(distinct_c) > max_c:
             warnings.append(f"[{idx_label}] Rule 4: Cloze note has {len(distinct_c)} distinct cloze numbers — consider splitting")
+        if "<ul" in question and "no-shuffle" not in question:
+            li_items = re.findall(r"<li[^>]*>(.*?)</li>", question, flags=re.I | re.S)
+            seen_c_in_li = {}
+            for li_idx, li_html in enumerate(li_items):
+                for cn in set(re.findall(r"\{\{c(\d+)::", li_html)):
+                    if cn in seen_c_in_li and seen_c_in_li[cn] != li_idx:
+                        errors.append(
+                            f"[{idx_label}] Auto-shuffled <ul> reuses {{{{c{cn}::...}}}} across multiple bullets (breaks type:cloze order); use distinct cN or class=\"no-shuffle\""
+                        )
+                    seen_c_in_li[cn] = li_idx
+        if "<ul" not in question:
+            inline_fracs = [seg for seg in re.findall(r"\\\(.*?\\\)", question) if r"\frac" in seg]
+            if inline_fracs and r"\[" not in question:
+                warnings.append(
+                    f"[{idx_label}] Formula card uses inline \\(\\frac...\\) — prefer centered display MathJax \\[...\\] with math clozes"
+                )
         for c_num, body in clozes:
             target = body.split("::")[0]
             if "<" in target or ">" in target:
@@ -128,6 +144,18 @@ def lint_card(model, fields, idx_label, media_dir, errors, warnings, stats=None)
                 warnings.append(f"[{idx_label}] Rule 4/5: Cloze target {{{{c{c_num}::{target}}}}} has {t_words} words — keep 1–3 words for inline input")
             if target.count(",") >= 2:
                 warnings.append(f"[{idx_label}] Rule 9: Cloze target '{target}' looks like a list/set")
+
+    # Worked-example numerical answer check (comprehension & general formulas over exercise numbers)
+    if re.search(r"\b(?:Ex|Exercise|Übung|Beispiel)\s*\d+\b", question, re.I):
+        has_num_target = (
+            bool(re.search(r"\d", answer))
+            if model == ".Basic Type"
+            else any(re.search(r"\d", body.split("::")[0]) for _, body in re.findall(r"\{\{c(\d+)::([^}]+)\}\}", question))
+        )
+        if has_num_target:
+            warnings.append(
+                f"[{idx_label}] Worked-example numerical answer detected — convert to general formula or concept instead"
+            )
 
     # Media checks (Rules 6 & 8) & Anki MathJax / HTML syntax checks
     for k, v in fields.items():
@@ -148,7 +176,10 @@ def lint_card(model, fields, idx_label, media_dir, errors, warnings, stats=None)
             if md_italics:
                 warnings.append(f"[{idx_label}] Field '{k}' uses Markdown *italic* instead of HTML <i>...</i>: {md_italics[0]}")
             for math_seg in re.findall(r"\\\(.*?\\\)|\\\[.*?\\\]", val):
-                if "}}" in math_seg:
+                if re.search(r"\{\{c\d+::[^}]+\}\}\}", math_seg):
+                    warnings.append(f"[{idx_label}] Field '{k}' has cloze '}}}}' touching TeX brace '}}' inside MathJax (use '{{ {{c1::...}} }}'): {math_seg[:40]}")
+                cloze_stripped = re.sub(r"\{\{c\d+::[^}]+\}\}", " ", math_seg)
+                if "}}" in cloze_stripped:
                     warnings.append(f"[{idx_label}] Field '{k}' has '}}' inside MathJax (use '}} }}' to avoid Anki cloze parser conflict)")
                 if re.search(r"<(?=[A-Za-z0-9\\])", math_seg):
                     errors.append(f"[{idx_label}] Field '{k}' has unescaped '<' next to token inside MathJax (use \\lt): {math_seg[:40]}")

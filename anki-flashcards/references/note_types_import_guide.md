@@ -50,7 +50,7 @@ Reference guide for generating, validating, and importing cards into **`.Basic T
 - **No HTML tags or `<`/`>` inside `{{cN::...}}`:** Put formatting and inequality signs *outside* the cloze braces (e.g. `<b>{{c1::ATP}}</b>`, `< {{c1::0.05}}`), because `{{type:cloze:Question}}` compares plain typed characters and `<` can be parsed as HTML.
 - **Multiple blanks with the same `cN` number:** Supported. Typing into inline inputs joins distinct values with `", "` (e.g., `alpha, beta`) and skips consecutive identical values.
 - **Hints (`::hint`):** Optional inside `{{c1::mitochondria::organelle}}`. Because `mungeCloze` replaces the cloze span with an inline `<input>`, place essential context in the surrounding sentence rather than relying solely on `::hint`.
-- **Vertical Layout for Multi-Branch Cloze Cards:** Because `.content-box` centers text, format multi-case / comparison / parallel-item cloze cards vertically with a short header + centered left-aligned `<ul>` (single line in TSV): `Header:<ul style="display:table;text-align:left;margin:0.45em auto 0;padding-left:1.25em;"> <li>Case A: {{c1::...}}</li> <li>Case B: {{c2::...}}</li> </ul>`. Never cram 2+ parallel cases into one semicolon-separated line.
+- **Vertical Layout & Auto-Shuffling for Multi-Branch Cloze Cards:** Format multi-case / comparison / parallel-item cloze cards vertically with a short header + centered left-aligned `<ul>`: `Header:<ul class="shuffle-list" style="display:table;text-align:left;margin:0.45em auto 0;padding-left:1.25em;"> <li>Case A: {{c1::...}}</li> <li>Case B: {{c2::...}}</li> </ul>`. The `.Cloze Type` template automatically shuffles every `<ul>` (unless `<ol>` or `class="no-shuffle"` is used for sequential steps) and preserves the shuffled order on Back. Always use **distinct `cN` numbers across separate bullets** so `type:cloze` diff order never mismatches; bidirectional key↔value pairs (`{{c4::Key}}: {{c1::Value}}`) work cleanly inside `<ul>`.
 
 ---
 
@@ -70,8 +70,9 @@ Reference guide for generating, validating, and importing cards into **`.Basic T
 - **Tags:** Space-separated lowercase tags (e.g. `vta high-yield`). Any `leech` tag automatically receives highlighted warning styling.
 - **Images:** Reference media by filename only (`<img src="diagram.png">`), never by local path, and store files in Anki `collection.media` (or upload via AnkiConnect `storeMediaFile`).
 - **MathJax & HTML Formatting (All Fields):**
-  - Always use Anki's native MathJax delimiters **`\(...\)`** (inline) and **`\[...\]`** (display) in `Question` AND Hint fields — **never** Markdown `$...$` or `$$...$$`, which Anki renders literally as raw text.
-  - Inside MathJax, write `\lt` instead of raw `<` before letters/numbers (so HTML parsing does not eat it), and add a space (`} }`) instead of `}}` to prevent Anki cloze parser collisions.
+  - Always use Anki's native MathJax delimiters **`\(...\)`** (inline) and **`\[...\]`** (centered display equations) in `Question` AND Hint fields — **never** Markdown `$...$` or `$$...$$`, which Anki renders literally as raw text.
+  - **Formula Cards:** Put equations in a centered **`\[ ... \]`** display block below a short label, with cloze closures inside MathJax when testing equation terms (`Title:\[ E = \frac{ {{c1::0.5}} }{d^{ {{c2::0.75}} } } \]`). Note Anki renders math-embedded clozes as `[...]` inside MathJax without breaking TeX.
+  - Inside MathJax, write `\lt` instead of raw `<` before letters/numbers (so HTML parsing does not eat it), and add a space (`} }` or `{ {{c1::...}} }`) instead of touching `}}` / `}}}` to prevent Anki cloze parser collisions.
   - Always use HTML tags (`<i>...</i>`, `<b>...</b>`, `<br>`) instead of Markdown (`*...*`, `**...**`).
 
 ---

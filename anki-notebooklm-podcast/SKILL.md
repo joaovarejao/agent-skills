@@ -50,7 +50,7 @@ Before generating audio, ask the user cleanly for:
 2. **Unseen Cards (`reps == 0`)** *(when present in `full-weighted` mode)*: Include unseen foundational/new cards for completeness, or restrict strictly to reviewed cards?
 3. **NotebookLM Audio Options**:
    - **Format**: `deep_dive` *(Recommended)*, `brief`, `critique`, or `debate`.
-   - **Length**: `short`, `default`, or `long`.
+   - **Length**: `short`, `default`, or `long` (supports extended multi-source sessions up to ~45–55 min when source depth allows; include explicit time-allocation pacing inside `--focus` when requested).
    - **Language**: BCP-47 code (`en` default — ideal for translating/explaining German/Portuguese slides into English — or `de`, `pt`, etc.).
 4. **Notebook & Output Destination**:
    - Create a fresh NotebookLM notebook vs. reuse an existing notebook (`notebook_list`), and confirm where to save the Dossier `.md` and audio `.m4a`.
@@ -99,7 +99,7 @@ python3 ~/.gemini/config/skills/anki-notebooklm-podcast/scripts/anki_difficulty_
   --output "<path/to/podcast.m4a>" \
   --confirm
 ```
-*(Omit `--confirm` or pass `--dry-run` to inspect the exact notebook plan, source list, and tailored `focus_prompt` before invoking NotebookLM.)*
+*(Omit `--confirm` or pass `--dry-run` to inspect the exact notebook plan, source list, and tailored `focus_prompt` before invoking NotebookLM. Pass `--notebook-id <uuid>` to resume/reuse an existing notebook safely — `create-podcast` skips already-uploaded sources via `nlm notebook get`, recovers from PDF HTTP read timeouts, and retries Google CDN `404` audio propagation windows automatically.)*
 
 ### Path B: Direct NotebookLM MCP Tools (Alternative / When Switching Profiles)
 If using the `notebooklm` MCP server tools directly:
